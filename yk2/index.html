@@ -201,6 +201,46 @@ button,.title-logo,.result-head{
 @media(max-height:610px){.screen{gap:6px}.result-head{padding:4px}.score-big{font-size:38px}.breakdown div{padding:1px 0}.controls button{height:55px}.title-logo{font-size:33px}}
 @media(max-height:570px){.title .bath{width:min(90%,246px)}.title .bird{--bird-size:min(60cqw,200px)}.title-logo{padding-block:11px 13px}.title-foot{gap:7px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important}}
+/* YK-3 staging */
+#multi{display:inline-block;padding:0 4px;border-radius:6px;background:var(--water)}
+.staging{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none}
+.impact{position:absolute;inset:0;opacity:0}
+#level-flash{background:var(--paper)}
+#final-edge{border:5px solid var(--hot);border-radius:12px;box-shadow:inset 0 0 18px var(--hot)}
+.staging :is(.bubble,.orb,.shard){position:absolute;translate:-50% -50%}
+.staging .points{translate:-50% -50%;border:2px solid var(--ink);white-space:nowrap;box-shadow:2px 2px var(--ink)}
+.bubble{width:32px;height:32px;object-fit:contain}
+.orb{display:inline-block;width:10px;height:10px;flex:none;border:1px solid var(--ink);border-radius:50%;background:var(--orb)}
+.orb.hot{--orb:var(--hot)}
+.orb.cold{--orb:var(--cold)}
+.orb.active{background:var(--paper);border:2px solid var(--orb)}
+#queue-icons{display:flex;align-items:center;justify-content:center;gap:2px;height:15px}
+.shard{padding:0 4px;border-radius:5px;background:var(--water);font-size:13px;white-space:nowrap}
+#ghost-band{width:90%;left:5%;height:23.571428%;border:2px dashed var(--ink);
+  border-radius:6px;background:#8ED6DEaa;text-align:center;align-content:center;font-size:17px;pointer-events:none}
+#ghost-band[hidden]{display:none!important}
+.wind-lines{position:absolute;inset:0;overflow:hidden}
+.wind-lines i{position:absolute;left:0;width:19%;height:3px;border-radius:4px;background:var(--paper);
+  box-shadow:0 1px var(--ink);animation:wind-cross .85s linear infinite}
+.wind-lines i:nth-child(1){top:40%}
+.wind-lines i:nth-child(2){top:50%;animation-delay:-.33s}
+.wind-lines i:nth-child(3){top:61%;animation-delay:-.58s}
+@keyframes wind-cross{from{transform:translateX(-110%);opacity:0}20%,75%{opacity:.8}to{transform:translateX(540%);opacity:0}}
+#bath.brace .bird{transform:translateY(4px) scale(.91);transform-origin:50% 93%;transition:transform .22s}
+.flow{position:absolute;left:10%;bottom:31%;width:74%;height:11%;overflow:hidden;border-radius:50%;color:var(--cold)}
+.flow[data-direction="up"]{color:var(--hot)}
+.flow i{position:absolute;inset:-40% 0;background:repeating-linear-gradient(0deg,transparent 0 7px,currentColor 7px 10px,transparent 10px 15px);
+  opacity:.44;animation:water-flow .85s linear infinite}
+.flow[data-direction="up"] i{animation-direction:reverse}
+.flow[data-direction="still"] i{visibility:hidden}
+@keyframes water-flow{to{transform:translateY(15px)}}
+#flow-arrow{position:absolute;left:77%;bottom:39%;border:1px solid var(--ink);border-radius:50%;
+  width:22px;text-align:center;background:var(--paper);color:var(--ink);font-size:14px}
+#flow-arrow[data-direction="up"]{background:var(--hot)}
+#flow-arrow[data-direction="down"]{background:var(--cold)}
+.water-glints{position:absolute;inset:54% 12% 28%;color:var(--paper);text-shadow:1px 1px var(--ink)}
+.water-glints i{position:absolute;top:var(--y);left:var(--x);font-style:normal;font-size:15px;animation:glint 1s ease-in-out infinite alternate;animation-delay:var(--delay)}
+@keyframes glint{from{opacity:.25;transform:scale(.65)}to{opacity:1;transform:scale(1.13)}}
 </style>
 </head>
 <body>
@@ -222,7 +262,7 @@ button,.title-logo,.result-head{
     <button class="primary" id="start" type="button">ひとっ風呂いく ›</button>
     <a class="official" href="https://sakiyayoi.github.io/" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>
   </div>
-  <small class="build">build YK-2</small>
+  <small class="build">build YK-3</small>
 </section>
 <section class="screen play" id="play" aria-label="プレイ" hidden>
   <img class="sento" src="parts/P-09_sento_background.png" alt="">
@@ -239,11 +279,21 @@ button,.title-logo,.result-head{
       <img class="rim" src="parts/P-07_tub_rim.png" alt="">
       <img class="water" alt="">
       <span class="ripple"></span>
+      <span class="flow" id="flow" aria-hidden="true"><i></i></span>
+      <span class="ripple" id="input-ripple" aria-hidden="true"></span>
       <div class="bird-motion">
         <img class="bird" alt="">
         <span class="cheek"></span>
         <span class="sweat"></span><span class="sweat"></span>
       </div>
+      <span id="flow-arrow" aria-hidden="true"></span>
+      <span class="water-glints" id="water-glints" aria-hidden="true">
+        <i style="--x:3%;--y:43%;--delay:-.2s">✦</i>
+        <i style="--x:78%;--y:10%;--delay:-.5s">✦</i>
+        <i style="--x:24%;--y:62%;--delay:-.8s">✧</i>
+        <i style="--x:91%;--y:48%;--delay:-.3s">✧</i>
+        <i style="--x:63%;--y:66%;--delay:-.7s">✦</i>
+      </span>
       <span class="sparkles" aria-hidden="true"><i>✦</i><i>✦</i><i>✧</i></span>
       <img class="fx" alt=""><img class="fx right" alt=""><img class="fx extra" alt="">
       <img class="bucket" src="parts/P-11_bucket_milk.png" alt="">
@@ -251,11 +301,16 @@ button,.title-logo,.result-head{
     <div class="meter" aria-label="温度計">
       <div class="scale" id="scale" role="img">
         <span class="zone upper"><b>END</b></span><span class="zone lower"><b>END</b></span>
-        <span class="band" id="band">好み</span><span class="predict" id="predict"></span><span class="now" id="now"></span>
+        <span class="band" id="band">好み</span><span id="ghost-band" aria-hidden="true" hidden></span><span class="predict" id="predict"></span><span class="now" id="now"></span>
       </div>
       <div class="legend">━ 現在　┄ 予測</div>
-      <div class="queue">待ち <span id="pending"></span><span id="queue-icons"></span></div>
+      <div class="queue">待ち <span id="pending"></span><span id="queue-icons" role="img" aria-label="予約なし"></span></div>
     </div>
+  </div>
+  <div class="staging" id="staging" aria-hidden="true">
+    <div class="impact" id="level-flash"></div>
+    <div class="impact" id="final-edge"></div>
+    <div class="wind-lines" id="wind-lines" hidden><i></i><i></i><i></i></div>
   </div>
   <div class="effects" id="effects" aria-hidden="true">
     <div class="state-edge"></div><div class="state-tint"></div>
@@ -483,27 +538,208 @@ function updateLook(s) {
     s.nextSound = s.time + (s.look === 'normal' ? 3.5 : 2.1);
   }
 }
-function scorePop(points) {
-  const field = $('game').getBoundingClientRect();
-  const origin = playBath.getBoundingClientRect();
-  const target = $('score-box').getBoundingClientRect();
+const staging = $('staging');
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const stageAnimations = new Map();
+const queueOrbs = new Map();
+const glints = [...$('water-glints').children];
+let nextBubble, nextBeat, lastDirection, lastTier, bubbleSide;
+
+function stageAnimate(el, frames, duration, remove = false) {
+  stageAnimations.get(el)?.cancel();
+  const animation = el.animate(frames, motionPreference.matches ? Math.min(duration, 140) : duration);
+  stageAnimations.set(el, animation);
+  const cleanup = () => {
+    if (stageAnimations.get(el) !== animation) return;
+    stageAnimations.delete(el);
+    if (remove) el.remove();
+  };
+  animation.finished.then(cleanup, cleanup);
+  return animation;
+}
+function stageItem(el, kind, limit, x, y) {
+  const items = staging.getElementsByClassName(kind);
+  if (items.length >= limit) {
+    stageAnimations.get(items[0])?.cancel();
+    items[0].remove();
+  }
+  el.classList.add(kind);
+  const field = staging.getBoundingClientRect();
+  el.style.left = x - field.left + 'px';
+  el.style.top = y - field.top + 'px';
+  staging.append(el);
+}
+function point(el, x = .5, y = .5) {
+  const rect = el.getBoundingClientRect();
+  return [rect.left + rect.width * x, rect.top + rect.height * y];
+}
+function arc(dx, dy, lift, fade = false) {
+  return Array.from({length:9}, (_, i) => {
+    const t = i / 8;
+    const height = motionPreference.matches ? 0 : 4 * lift * t * (1 - t);
+    const size = fade && t > .75 ? 1 - (t - .75) * 2.6 : 1;
+    return {
+      transform:`translate(${dx * t}px,${dy * t - height}px) scale(${size})`,
+      opacity:fade && t > .75 ? (1 - t) * 4 : 1
+    };
+  });
+}
+function scorePop(points, multi) {
+  const [x, y] = point(playBath.querySelector('.bird'), .5, .48);
+  const [tx, ty] = point($('score'));
   const pop = document.createElement('span');
-  pop.className = 'points';
-  pop.textContent = '+' + points;
-  pop.setAttribute('aria-hidden', 'true');
-  const x = origin.left + origin.width * .46, y = origin.top + origin.height * .3;
-  pop.style.left = (x - field.left) + 'px';
-  pop.style.top = (y - field.top) + 'px';
-  $('play').append(pop);
-  pop.animate([{opacity:1},{opacity:.85,offset:.25},
-    {opacity:0,transform:'translate(' + (target.left + target.width / 2 - x) + 'px,' +
-      (target.bottom - y) + 'px) scale(.65)'}], 480).finished.then(() => pop.remove(), () => pop.remove());
+  pop.textContent = '×' + multi + ' ' + points;
+  pop.style.fontSize = 14 + multi * 2 + 'px';
+  pop.style.background = multi > 1 ? 'var(--bird)' : 'var(--paper)';
+  stageItem(pop, 'points', 4, x, y);
+  stageAnimate(pop, arc(tx - x, ty - y, 45, true), 700 - multi * 65, true);
+}
+function bubbles(count, burst) {
+  if (motionPreference.matches && !burst) return;
+  const [x, y] = point(playBath, .5, .65);
+  bubbleSide *= -1;
+  for (let i = 0; i < count; i++) {
+    const spread = count === 1 ? 20 * bubbleSide : (i / (count - 1) - .5) * 112;
+    const bubble = load(burst ? 'P-10_fx_bubble_pop' : 'P-10_fx_bubble_single').cloneNode();
+    bubble.alt = '';
+    if (!burst) bubble.classList.add('ambient');
+    stageItem(bubble, 'bubble', 24, x + spread / 2, y);
+    stageAnimate(bubble, [
+      {transform:'scale(.45)',opacity:.95},
+      {transform:`translate(${spread}px,${-28 - i % 4 * 12}px) scale(1.15)`,opacity:0}
+    ], burst ? 520 + i % 4 * 75 : 720, true);
+  }
+}
+function levelUp(level) {
+  stageAnimate($('level-flash'), [{opacity:.14 + level * .095},{opacity:0}], 370);
+  stageAnimate($('multi'), [
+    {transform:'scale(1)'},
+    {transform:`scale(${1.25 + level * .14})`,background:'var(--bird)',offset:.28},
+    {transform:'scale(1)'}
+  ], 530);
+  bubbles(level * 3, true);
+  const root = [0, 0, 523, 659, 784, 988][level];
+  sound([[root,0,.11],[root * 1.25,.075,.14],[root * 1.5,.15,.19]]);
+}
+function shatterCombo(s) {
+  if (s.streak <= EPS) return;
+  const value = combo(s);
+  const [x, y] = point($('combo').parentElement);
+  const label = value + ' ×' + multiplier(value);
+  for (let i = 0; i < 6; i++) {
+    const shard = document.createElement('span');
+    shard.textContent = label;
+    shard.style.clipPath = `polygon(${i * 100 / 6}% 0,${(i + 1) * 100 / 6}% 0,${(i + 1) * 100 / 6}% 100%,${i * 100 / 6}% 100%)`;
+    stageItem(shard, 'shard', 12, x, y);
+    stageAnimate(shard, [
+      {opacity:1,transform:'none'},
+      {opacity:0,transform:`translate(${(i - 2.5) * 16}px,${i % 2 ? -26 : 21}px) rotate(${(i - 2.5) * 20}deg)`}
+    ], 440, true);
+  }
+  stageAnimate($('combo').parentElement,[{opacity:0},{opacity:0,offset:.6},{opacity:1}],440);
+}
+function cueWarning(type, amount, s) {
+  if (type === 'taste') {
+    const ghost = $('ghost-band');
+    const shift = -amount / 14 * 100;
+    ghost.hidden = false;
+    ghost.style.top = 50 - BAND / 14 * 100 + shift + '%';
+    const difference = s.taste + amount - s.temp;
+    ghost.textContent = Math.abs(difference) <= EPS ? '↔' : difference > 0 ? '↑' : '↓';
+    stageAnimate(ghost,[{transform:`translateY(${-shift * 14 / (2 * BAND)}%)`,opacity:.2},
+      {transform:'none',opacity:1}],440);
+  } else {
+    $('wind-lines').hidden = false;
+    playBath.classList.add('brace');
+  }
+}
+function clearWarning() {
+  $('ghost-band').hidden = true;
+  $('wind-lines').hidden = true;
+  playBath.classList.remove('brace');
+}
+function queueOrb(id, tap) {
+  const orb = document.createElement('i');
+  orb.className = 'orb ' + (tap.amount > 0 ? 'hot' : 'cold');
+  orb.setAttribute('aria-hidden', 'true');
+  $('queue-icons').append(orb);
+  queueOrbs.set(tap, orb);
+  const [x, y] = point($(id));
+  const [tx, ty] = point(orb);
+  stageAnimate(orb, arc(x - tx, y - ty, 30).reverse(), 260);
+}
+function renderQueue(s) {
+  for (const [tap, orb] of queueOrbs) {
+    if (!s.queue.includes(tap)) {
+      stageAnimations.get(orb)?.cancel();
+      orb.remove();
+      queueOrbs.delete(tap);
+    }
+  }
+}
+function tapImpact(s) {
+  let amount = 0;
+  let arrived = false;
+  for (const tap of s.queue) {
+    const orb = queueOrbs.get(tap);
+    if (!orb || orb.classList.contains('active') || tap.start > s.time + EPS) continue;
+    orb.classList.add('active');
+    arrived = true;
+    amount += tap.amount;
+  }
+  if (!arrived) return;
+  const color = amount > EPS ? 'var(--hot)' : amount < -EPS ? 'var(--cold)' : 'var(--water)';
+  stageAnimate($('input-ripple'), [
+    {opacity:1,transform:'scale(.35)',borderColor:color},
+    {opacity:0,transform:'scale(1.3)',borderColor:color}
+  ], 530);
+  stageAnimate($('now'), [
+    {boxShadow:'0 0 0 4px ' + color,scale:'1 1.7'},
+    {boxShadow:'0 0 0 0 transparent',scale:'1'}
+  ], 420);
+}
+function renderStaging(s, future) {
+  const difference = future - s.temp;
+  const direction = difference > EPS ? 'up' : difference < -EPS ? 'down' : 'still';
+  if (direction !== lastDirection) {
+    lastDirection = direction;
+    $('flow').dataset.direction = $('flow-arrow').dataset.direction = direction;
+    $('flow-arrow').textContent = {up:'↑',down:'↓',still:'→'}[direction];
+  }
+  const tier = !s.hold && s.wasInside && !s.end ? Math.min(5, 1 + Math.floor(s.streak / 2)) : 0;
+  if (tier !== lastTier) {
+    lastTier = tier;
+    glints.forEach((glint, i) => { glint.hidden = i >= tier; });
+  }
+  if (tier && s.time + EPS >= nextBubble) {
+    bubbles(tier, false);
+    nextBubble = s.time + 1.12 - tier * .13;
+  }
+  const remaining = LENGTH - s.time;
+  if (!s.end && remaining <= 5 && s.time >= nextBeat) {
+    const period = .23 + remaining * .112;
+    nextBeat = s.time + period;
+    stageAnimate($('final-edge'), [{opacity:.85},{opacity:.18}], period * 1000);
+    sound([[210 + (5 - remaining) * 32,0,.09,.026,'triangle']]);
+  }
+  renderQueue(s);
+}
+function resetStaging() {
+  for (const animation of stageAnimations.values()) animation.cancel();
+  stageAnimations.clear();
+  for (const node of staging.querySelectorAll('.points,.bubble,.shard')) node.remove();
+  $('queue-icons').replaceChildren();
+  queueOrbs.clear();
+  clearWarning();
+  nextBubble = nextBeat = 0;
+  bubbleSide = 1;
 }
 function begin() {
   unlockAudio();
   cancelAnimationFrame(frame);
   resultToken++;
   cardBlob = null;
+  resetStaging();
   for (const pop of $('play').querySelectorAll('.points,.entry-pop')) pop.remove();
   ripple.classList.remove('play');
   sparkles.classList.remove('play');
@@ -530,11 +766,20 @@ function announce(s, event) {
   $('notice').textContent = type === 'taste' ?
     '🦆好みが ' + deg(s.taste + amount) + ' に変わりそう… まもなく' :
     '🍃突風（' + level + '）が来そう… まもなく';
+  cueWarning(type, amount, s);
   animate($('notice'), 'alert');
   sound([[740],[560,.13],[740,.25,.17]]);
 }
 function setBand(s, inside) {
   if (inside !== s.wasInside) bandTransition(s, inside);
+  if (!inside && s.wasInside) {
+    shatterCombo(s);
+    for (const bubble of staging.querySelectorAll('.bubble.ambient')) {
+      stageAnimations.get(bubble)?.cancel();
+      bubble.remove();
+    }
+    nextBubble = s.time;
+  }
   if (!inside) s.streak = 0;
   s.wasInside = inside;
 }
@@ -549,7 +794,10 @@ function applySpan(s, stop, slope) {
   const inside = Math.abs(d + slope * duration / 2) <= BAND + EPS;
   setBand(s, inside);
   if (inside) {
+    const previousLevel = multiplier(combo(s));
     s.streak += duration;
+    const level = multiplier(combo(s));
+    for (let milestone = previousLevel + 1; milestone <= level; milestone++) levelUp(milestone);
     s.inside += duration;
     s.maxCombo = Math.max(s.maxCombo, combo(s));
   }
@@ -579,6 +827,7 @@ function advance(s, seconds) {
     }
     applySpan(s, stop, slope);
     if (reachedEnd(s)) return;
+    tapImpact(s);
     while (s.queue.length && s.queue[0].end <= s.time + EPS) s.queue.shift();
     if (event && s.time + EPS >= eventTime) {
       if (!s.warned) {
@@ -590,6 +839,7 @@ function advance(s, seconds) {
         else s.temp += amount;
         s.eventIndex++;
         s.warned = false;
+        clearWarning();
         $('notice').textContent = '';
         if (reachedEnd(s)) return;
         setBand(s, inBand(s));
@@ -599,7 +849,7 @@ function advance(s, seconds) {
       if (inBand(s)) {
         const multi = multiplier(combo(s));
         s.points[multi-1] += 5 * multi;
-        scorePop(5 * multi);
+        scorePop(5 * multi, multi);
       }
       s.nextScore += .5;
     }
@@ -628,6 +878,7 @@ function tap(id, amount) {
   if (screen !== 'play' || run.end || run.queue.length >= 5) return;
   const start = run.time + Math.max(1 - run.hold, 0);
   run.queue.push({start,end:start+.5,amount});
+  queueOrb(id, run.queue[run.queue.length - 1]);
   animate($(id),'bump');
   render(run);
 }
@@ -654,7 +905,7 @@ function render(s) {
   $('scale').setAttribute('aria-label', '好みの帯 ' + deg(s.taste - BAND) + '〜' +
     deg(s.taste + BAND) + '、現在 ' + deg(s.temp) + '、3秒先の予測 ' + deg(future));
   $('pending').textContent = count + '/5';
-  $('queue-icons').textContent = s.queue.map(t => t.amount > 0 ? '↑' : '↓').join('') || '—';
+  renderStaging(s, future);
   $('queue-icons').setAttribute('aria-label', s.queue.map(t => t.amount > 0 ? 'わかす' : '冷ます').join('、') || '予約なし');
   for (const id of ['heat','cool']) {
     $(id).setAttribute('aria-disabled', String(full));
@@ -679,6 +930,7 @@ function pause() {
   $('game').classList.add('paused');
   $('pause').hidden = false;
   $('play').inert = true;
+  for (const animation of stageAnimations.values()) animation.pause();
   for (const el of $('play').querySelectorAll('.points,.entry-pop')) el.getAnimations().forEach(a => a.pause());
 }
 function resume() {
@@ -688,12 +940,14 @@ function resume() {
   $('game').classList.remove('paused');
   $('pause').hidden = true;
   $('play').inert = false;
+  for (const animation of stageAnimations.values()) animation.play();
   for (const el of $('play').querySelectorAll('.points,.entry-pop')) el.getAnimations().forEach(a => a.play());
   lastFrame = last = performance.now();
   frame = requestAnimationFrame(loop);
 }
 function finish(end = null) {
   const s = run;
+  clearWarning();
   s.end = end;
   cancelAnimationFrame(frame);
   const total = sum(s);
