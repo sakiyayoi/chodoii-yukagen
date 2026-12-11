@@ -147,7 +147,7 @@ button,.title-logo,.result-head{
 @keyframes freeze-over{from{clip-path:inset(0 0 85% 0)}to{clip-path:inset(0)}}
 .meter{position:absolute;z-index:2;right:0;top:-13px;bottom:0;width:80px;border:var(--line);border-radius:0 0 16px 16px;background:var(--paper);padding:8px 5px 5px;display:flex;flex-direction:column;gap:4px}
 .scale{position:relative;flex:1;overflow:hidden;border:var(--line);border-radius:10px;background:var(--paper)}
-.scale>span{position:absolute;display:block}
+.scale>span,.needle-motion>.now{position:absolute;display:block}
 .zone{width:100%;height:7.142857%;background:var(--hot);display:grid!important;place-items:center;font-size:9px;line-height:1}.zone b{background:var(--paper);border-radius:5px;padding:2px 4px}
 .upper{top:0}.lower{bottom:0}
 .band{width:100%;top:38.214286%;height:23.571428%;background:var(--water);border-block:2px solid var(--ink);display:grid!important;place-items:center;font-size:10px}
@@ -219,14 +219,38 @@ button,.title-logo,.result-head{
 #ghost-band{width:90%;left:5%;height:23.571428%;border:2px dashed var(--ink);
   border-radius:6px;background:#8ED6DEaa;text-align:center;align-content:center;font-size:17px;pointer-events:none}
 #ghost-band[hidden]{display:none!important}
-.wind-lines{position:absolute;inset:0;overflow:hidden}
-.wind-lines i{position:absolute;left:0;width:19%;height:3px;border-radius:4px;background:var(--paper);
-  box-shadow:0 1px var(--ink);animation:wind-cross .85s linear infinite}
-.wind-lines i:nth-child(1){top:40%}
-.wind-lines i:nth-child(2){top:50%;animation-delay:-.33s}
-.wind-lines i:nth-child(3){top:61%;animation-delay:-.58s}
-@keyframes wind-cross{from{transform:translateX(-110%);opacity:0}20%,75%{opacity:.8}to{transform:translateX(540%);opacity:0}}
-#bath.brace .bird{transform:translateY(4px) scale(.91);transform-origin:50% 93%;transition:transform .22s}
+.needle-motion{inset:0;pointer-events:none}
+#gust-zone{left:40%;right:0;pointer-events:none;border-inline:2px solid var(--ink);border-radius:4px;
+  background:repeating-linear-gradient(-45deg,var(--paper) 0 4px,var(--ink) 4px 5px,var(--paper) 5px 8px);
+  opacity:.82}
+#gust-zone::after{content:"";position:absolute;bottom:0;left:50%;translate:-50% 0;
+  border:6px solid transparent;border-bottom:0;border-top-color:var(--ink)}
+.wind-lines{position:absolute;inset:0;overflow:hidden;--wind-period:1.2s}
+.wind-lines[data-level="中"]{--wind-period:.94s}
+.wind-lines[data-level="強"]{--wind-period:.72s}
+.wind-lines i{position:absolute;left:0;top:var(--y);width:22%;height:3px;border-radius:4px;background:var(--paper);
+  box-shadow:0 1px var(--ink);animation:wind-cross var(--wind-period) linear infinite;
+  animation-delay:calc(var(--wind-period) * var(--phase))}
+.wind-lines[data-level="弱"] i:nth-child(n+7),.wind-lines[data-level="中"] i:nth-child(n+10){display:none}
+@keyframes wind-cross{from{transform:translateX(-105%)}to{transform:translateX(460%)}}
+#bath.gust-warning .bird-motion{animation:gust-brace-in .24s ease-out forwards,gust-brace-hold .38s .24s ease-in-out infinite alternate}
+@keyframes gust-brace-in{to{transform:translate(-7px,5px) rotate(-12deg) scale(1.08,.78)}}
+@keyframes gust-brace-hold{
+  from{transform:translate(-7px,5px) rotate(-12deg) scale(1.08,.78)}
+  to{transform:translate(-10px,8px) rotate(-16deg) scale(1.11,.73)}
+}
+.gust-waves{position:absolute;left:9%;right:9%;bottom:28%;height:17%;overflow:hidden;border-radius:50%}
+.gust-waves i{position:absolute;left:8%;top:8%;width:84%;height:70%;border:3px solid transparent;
+  border-block-color:var(--paper);border-radius:50%;opacity:0}
+.gust-waves i:nth-child(2){top:27%}
+#bath.gust-near .gust-waves i{animation:gust-ripple .42s ease-out}
+#bath.gust-near .gust-waves i:nth-child(2){animation-delay:.08s}
+@keyframes gust-ripple{from{transform:translateX(-18%) scale(.65);opacity:.85}
+  to{transform:translateX(12%) scale(1.18);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .wind-lines i{animation:none;transform:translateX(var(--still-x));opacity:.55}
+  #bath.gust-warning .bird-motion{animation:none;transform:translate(-7px,5px) rotate(-12deg) scale(1.08,.78)}
+}
 .flow{position:absolute;left:10%;bottom:31%;width:74%;height:11%;overflow:hidden;border-radius:50%;color:var(--cold)}
 .flow[data-direction="up"]{color:var(--hot)}
 .flow i{position:absolute;inset:-40% 0;background:repeating-linear-gradient(0deg,transparent 0 7px,currentColor 7px 10px,transparent 10px 15px);
@@ -262,7 +286,7 @@ button,.title-logo,.result-head{
     <button class="primary" id="start" type="button">ひとっ風呂いく ›</button>
     <a class="official" href="https://sakiyayoi.github.io/" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>
   </div>
-  <small class="build">build YK-3</small>
+  <small class="build">build YK-4</small>
 </section>
 <section class="screen play" id="play" aria-label="プレイ" hidden>
   <img class="sento" src="parts/P-09_sento_background.png" alt="">
@@ -280,6 +304,7 @@ button,.title-logo,.result-head{
       <img class="water" alt="">
       <span class="ripple"></span>
       <span class="flow" id="flow" aria-hidden="true"><i></i></span>
+      <span class="gust-waves" id="gust-waves" aria-hidden="true"><i></i><i></i></span>
       <span class="ripple" id="input-ripple" aria-hidden="true"></span>
       <div class="bird-motion">
         <img class="bird" alt="">
@@ -301,7 +326,9 @@ button,.title-logo,.result-head{
     <div class="meter" aria-label="温度計">
       <div class="scale" id="scale" role="img">
         <span class="zone upper"><b>END</b></span><span class="zone lower"><b>END</b></span>
-        <span class="band" id="band">好み</span><span id="ghost-band" aria-hidden="true" hidden></span><span class="predict" id="predict"></span><span class="now" id="now"></span>
+        <span class="band" id="band">好み</span><span id="ghost-band" aria-hidden="true" hidden></span>
+        <span id="gust-zone" aria-hidden="true" hidden></span><span class="predict" id="predict"></span>
+        <span class="needle-motion" id="needle-motion"><span class="now" id="now"></span></span>
       </div>
       <div class="legend">━ 現在　┄ 予測</div>
       <div class="queue">待ち <span id="pending"></span><span id="queue-icons" role="img" aria-label="予約なし"></span></div>
@@ -310,7 +337,20 @@ button,.title-logo,.result-head{
   <div class="staging" id="staging" aria-hidden="true">
     <div class="impact" id="level-flash"></div>
     <div class="impact" id="final-edge"></div>
-    <div class="wind-lines" id="wind-lines" hidden><i></i><i></i><i></i></div>
+    <div class="wind-lines" id="wind-lines" hidden>
+      <i style="--y:7%;--phase:-.13;--still-x:40%"></i>
+      <i style="--y:22%;--phase:-.51;--still-x:215%"></i>
+      <i style="--y:39%;--phase:-.84;--still-x:295%"></i>
+      <i style="--y:56%;--phase:-.32;--still-x:90%"></i>
+      <i style="--y:74%;--phase:-.69;--still-x:265%"></i>
+      <i style="--y:91%;--phase:-.05;--still-x:150%"></i>
+      <i style="--y:15%;--phase:-.73;--still-x:280%"></i>
+      <i style="--y:47%;--phase:-.24;--still-x:60%"></i>
+      <i style="--y:83%;--phase:-.46;--still-x:180%"></i>
+      <i style="--y:31%;--phase:-.57;--still-x:225%"></i>
+      <i style="--y:65%;--phase:-.91;--still-x:330%"></i>
+      <i style="--y:96%;--phase:-.37;--still-x:115%"></i>
+    </div>
   </div>
   <div class="effects" id="effects" aria-hidden="true">
     <div class="state-edge"></div><div class="state-tint"></div>
@@ -638,7 +678,36 @@ function shatterCombo(s) {
   }
   stageAnimate($('combo').parentElement,[{opacity:0},{opacity:0,offset:.6},{opacity:1}],440);
 }
-function cueWarning(type, amount, s) {
+function meterY(value, taste) {
+  return clip(50 - (value - taste) / 14 * 100, 1, 99);
+}
+function renderGustWarning(s, event) {
+  const zone = $('gust-zone');
+  zone.style.top = meterY(s.temp, s.taste) + '%';
+  zone.style.height = (-event[2] / 14 * 100) + '%';
+  playBath.classList.toggle('gust-near', event[0] - s.time <= .42);
+}
+function gustImpact(s, amount) {
+  if (!motionPreference.matches) {
+    const offset = meterY(s.temp - amount, s.taste) - meterY(s.temp, s.taste);
+    stageAnimate($('needle-motion'), [
+      {translate:`0 ${offset}%`,easing:'cubic-bezier(.25,.65,.35,1)'},
+      {translate:'0 0'}
+    ], 300);
+    stageAnimate($('play'), [
+      {translate:'-7px'}, {translate:'5px',offset:.22}, {translate:'-3px',offset:.46},
+      {translate:'2px',offset:.70}, {translate:'0'}
+    ], 270);
+  }
+  [...$('gust-waves').children].forEach((wave, i) => {
+    stageAnimate(wave, [
+      {opacity:0,transform:'translateX(-18%) scale(.65)'},
+      {opacity:.95,transform:'translateX(-12%) scale(.76)',offset:.1 + i * .18},
+      {opacity:0,transform:'translateX(20%) scale(1.23)'}
+    ], 570);
+  });
+}
+function cueWarning(type, amount, s, level) {
   if (type === 'taste') {
     const ghost = $('ghost-band');
     const shift = -amount / 14 * 100;
@@ -649,14 +718,17 @@ function cueWarning(type, amount, s) {
     stageAnimate(ghost,[{transform:`translateY(${-shift * 14 / (2 * BAND)}%)`,opacity:.2},
       {transform:'none',opacity:1}],440);
   } else {
+    $('wind-lines').dataset.level = level;
     $('wind-lines').hidden = false;
-    playBath.classList.add('brace');
+    $('gust-zone').hidden = false;
+    playBath.classList.add('gust-warning');
   }
 }
 function clearWarning() {
   $('ghost-band').hidden = true;
+  $('gust-zone').hidden = true;
   $('wind-lines').hidden = true;
-  playBath.classList.remove('brace');
+  playBath.classList.remove('gust-warning', 'gust-near');
 }
 function queueOrb(id, tap) {
   const orb = document.createElement('i');
@@ -766,7 +838,7 @@ function announce(s, event) {
   $('notice').textContent = type === 'taste' ?
     '🦆好みが ' + deg(s.taste + amount) + ' に変わりそう… まもなく' :
     '🍃突風（' + level + '）が来そう… まもなく';
-  cueWarning(type, amount, s);
+  cueWarning(type, amount, s, level);
   animate($('notice'), 'alert');
   sound([[740],[560,.13],[740,.25,.17]]);
 }
@@ -840,6 +912,7 @@ function advance(s, seconds) {
         s.eventIndex++;
         s.warned = false;
         clearWarning();
+        if (type === 'gust') gustImpact(s, amount);
         $('notice').textContent = '';
         if (reachedEnd(s)) return;
         setBand(s, inBand(s));
@@ -898,10 +971,12 @@ function render(s) {
   $('combo').textContent = inBand(s) ? combo(s) : 0;
   $('multi').textContent = '×' + multiplier(inBand(s) ? combo(s) : 0);
   const future = prediction(s);
-  const y = value => clip(50 - (value - s.taste) / 14 * 100, 1, 99) + '%';
+  const y = value => meterY(value, s.taste) + '%';
   $('band').textContent = deg(s.taste);
   $('now').style.top = y(s.temp);
   $('predict').style.top = y(future);
+  const event = s.events[s.eventIndex];
+  if (s.warned && event?.[1] === 'gust') renderGustWarning(s, event);
   $('scale').setAttribute('aria-label', '好みの帯 ' + deg(s.taste - BAND) + '〜' +
     deg(s.taste + BAND) + '、現在 ' + deg(s.temp) + '、3秒先の予測 ' + deg(future));
   $('pending').textContent = count + '/5';
