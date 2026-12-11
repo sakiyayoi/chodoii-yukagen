@@ -150,7 +150,7 @@ button,.title-logo,.result-head{
 .scale>span,.needle-motion>.now{position:absolute;display:block}
 .zone{width:100%;height:7.142857%;background:var(--hot);display:grid!important;place-items:center;font-size:9px;line-height:1}.zone b{background:var(--paper);border-radius:5px;padding:2px 4px}
 .upper{top:0}.lower{bottom:0}
-.band{width:100%;top:38.214286%;height:23.571428%;background:var(--water);border-block:2px solid var(--ink);display:grid!important;place-items:center;font-size:10px}
+.band{width:100%;top:calc(50% - var(--band-height) / 2);height:var(--band-height);background:var(--water);border-block:2px solid var(--ink);display:grid!important;place-items:center;font-size:10px}
 .tick{left:3px;width:6px;border-top:2px solid var(--ink);border-radius:4px}
 .now{right:0;height:4px;width:60%;background:var(--ink);border-radius:4px;transform:translateY(-50%)}
 .now::before{content:"";position:absolute;width:8px;height:8px;left:0;top:-2px;border-radius:50%;background:var(--ink)}
@@ -229,7 +229,7 @@ button,.title-logo,.result-head{
 .orb.active{background:var(--paper);border:2px solid var(--orb)}
 #queue-icons{display:flex;align-items:center;justify-content:center;gap:2px;height:15px}
 .shard{padding:0 4px;border-radius:5px;background:var(--water);font-size:13px;white-space:nowrap}
-#ghost-band{width:90%;left:5%;height:23.571428%;border:2px dashed var(--ink);
+#ghost-band{width:90%;left:5%;height:var(--band-height);border:2px dashed var(--ink);
   border-radius:6px;background:#8ED6DEaa;text-align:center;align-content:center;font-size:17px;pointer-events:none}
 #ghost-band[hidden]{display:none!important}
 .needle-motion{inset:0;pointer-events:none}
@@ -299,7 +299,7 @@ button,.title-logo,.result-head{
     <button class="primary" id="start" type="button">ひとっ風呂いく ›</button>
     <a class="official" href="https://sakiyayoi.github.io/" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>
   </div>
-  <small class="build">build YK-6</small>
+  <small class="build">build YK-7</small>
 </section>
 <section class="screen play" id="play" aria-label="プレイ" hidden>
   <img class="sento" src="parts/P-09_sento_background.png" alt="">
@@ -421,9 +421,9 @@ button,.title-logo,.result-head{
 const $ = id => document.getElementById(id);
 const asset = name => 'parts/' + name + '.png';
 const patterns = [
-  [[9, 'taste', 2], [19, 'gust', -2, '中'], [28, 'taste', -2.5]],
-  [[10, 'gust', -2, '中'], [20, 'taste', -2.5], [29, 'taste', 2]],
-  [[9, 'taste', 2.5], [19, 'taste', -2], [28, 'gust', -2, '中']]
+  [[10, 'taste', 2], [17, 'gust', -2, '中'], [23, 'taste', -2.5], [30, 'gust', -1.5, '弱']],
+  [[10, 'gust', -2, '中'], [17, 'taste', -2.5], [23, 'taste', 2], [30, 'gust', -1.5, '弱']],
+  [[10, 'taste', 2.5], [17, 'taste', -2], [23, 'gust', -2, '中'], [30, 'gust', -1.5, '弱']]
 ];
 const birds = ['P-01_bird_normal','P-02_bird_happy','P-03_bird_hot_sweat',
   'P-04_bird_cold_shiver','P-05_bird_boiled','P-06_bird_frozen'];
@@ -440,16 +440,26 @@ const looks = {
   frozen: [5,'cold','frost_cluster','frost_cluster','frost_crystal']
 };
 const EPS = 1e-8;
-const BAND = 1.65;
+const BAND = 1.45;
 const END = 5.5;
 const LENGTH = 35;
 const COOLING = .12;
+const COOLING_RAMP_START = 20;
+const COOLING_FINAL_MULTIPLIER = 2;
+const COOLING_ACCELERATION = COOLING * (COOLING_FINAL_MULTIPLIER - 1) / (LENGTH - COOLING_RAMP_START);
+
+function coolingBetween(start, end) {
+  const rampStart = Math.max(0, start - COOLING_RAMP_START);
+  const rampEnd = Math.max(0, end - COOLING_RAMP_START);
+  return COOLING * (end - start) + COOLING_ACCELERATION * (rampEnd - rampStart) * (rampEnd + rampStart) / 2;
+}
 const STORAGE = 'yk-1-best';
 let best = 0;
 try { best = Number(localStorage.getItem(STORAGE)) || 0; } catch {}
 let run, frame, last, screen = 'title', muted = false, audio, cardBlob, resultToken = 0;
 let paused = false, fps = 60, lastFrame;
 const debug = new URLSearchParams(location.search).has('debug');
+$('scale').style.setProperty('--band-height', (2 * BAND / 14 * 100) + '%');
 const playBath = $('bath');
 const ripple = playBath.querySelector('.ripple');
 const sparkles = playBath.querySelector('.sparkles');
@@ -869,15 +879,20 @@ function setBand(s, inside) {
   if (!inside) s.streak = 0;
   s.wasInside = inside;
 }
-function applySpan(s, stop, slope) {
+function applySpan(s, stop, slope, acceleration) {
   const d = delta(s);
   let duration = stop - s.time;
-  // Each span has a constant slope. Split at thermal boundaries to time crossings exactly.
+  // Net slope keeps its sign within a span: active taps contribute multiples of 1.6°C/s.
+  // Solve the linear or quadratic crossing using the root nearest the start.
   for (const offset of [-END,-BAND,BAND,END]) {
-    const crossing = (offset - d) / slope;
+    const distance = offset - d;
+    const discriminant = slope * slope + 2 * acceleration * distance;
+    if (discriminant < 0) continue;
+    const crossing = 2 * distance / (slope + Math.sign(slope) * Math.sqrt(discriminant));
     if (crossing > EPS && crossing < duration) duration = crossing;
   }
-  const inside = Math.abs(d + slope * duration / 2) <= BAND + EPS;
+  const change = elapsed => (slope + acceleration * elapsed / 2) * elapsed;
+  const inside = Math.abs(d + change(duration / 2)) <= BAND + EPS;
   setBand(s, inside);
   if (inside) {
     const previousLevel = multiplier(combo(s));
@@ -888,7 +903,7 @@ function applySpan(s, stop, slope) {
     s.maxCombo = Math.max(s.maxCombo, combo(s));
   }
   s.time += duration;
-  s.temp += slope * duration;
+  s.temp += change(duration);
 }
 function reachedEnd(s) {
   if (Math.abs(delta(s)) < END - EPS) return false;
@@ -903,7 +918,10 @@ function advance(s, seconds) {
     const event = s.events[s.eventIndex];
     const eventTime = event ? event[0] - (s.warned ? 0 : 3) : Infinity;
     let stop = Math.min(target, s.nextScore, eventTime);
-    let slope = -COOLING;
+    const rampElapsed = s.time - COOLING_RAMP_START;
+    if (rampElapsed < 0) stop = Math.min(stop, COOLING_RAMP_START);
+    const acceleration = rampElapsed < 0 ? 0 : -COOLING_ACCELERATION;
+    let slope = -COOLING - COOLING_ACCELERATION * Math.max(0, rampElapsed);
     for (const tap of s.queue) {
       if (s.time + EPS < tap.start) stop = Math.min(stop, tap.start);
       else {
@@ -911,7 +929,7 @@ function advance(s, seconds) {
         slope += tap.amount / .5;
       }
     }
-    applySpan(s, stop, slope);
+    applySpan(s, stop, slope, acceleration);
     if (reachedEnd(s)) return;
     tapImpact(s);
     while (s.queue.length && s.queue[0].end <= s.time + EPS) s.queue.shift();
@@ -970,7 +988,7 @@ function tap(id, amount) {
   render(run);
 }
 function prediction(s) {
-  let value = s.temp - COOLING * Math.max(0, 3 - s.hold);
+  let value = s.temp - coolingBetween(s.time, s.time + Math.max(0, 3 - s.hold));
   const progress = (tap, time) => clip((time - tap.start) / .5, 0, 1);
   for (const tap of s.queue) {
     value += tap.amount * (progress(tap,s.time + 3 - s.hold) - progress(tap,s.time));
