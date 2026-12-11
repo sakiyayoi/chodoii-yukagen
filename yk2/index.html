@@ -179,7 +179,14 @@ button,.title-logo,.result-head{
 .pause{position:absolute;z-index:7;inset:0;background:#21455Caa;display:grid;place-items:center}
 .pause div{border:var(--line);background:var(--paper);border-radius:18px;text-align:center;padding:19px;display:grid;gap:11px;min-width:206px}
 .paused *{animation-play-state:paused!important}
-.result{gap:9px}
+.result{gap:4px}
+.result-still{display:block;align-self:center;width:100cqw;height:260px;flex:none;object-fit:cover}
+.result .result-head{padding:4px}
+.result .score-big{font-size:34px}
+.result .rank{font-size:24px}
+.result .breakdown{padding:2px 11px;font-size:13px;line-height:1.2}
+.result .breakdown div{padding:0}
+.result .stats{line-height:1.2}
 .result-head{text-align:center;padding:8px 4px;border:var(--line);border-radius:18px}
 .result-head h2{font-size:13px}
 .score-big{display:block;font-size:48px;line-height:1.05}
@@ -192,13 +199,19 @@ button,.title-logo,.result-head{
 .breakdown dd{margin:0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:11px}
 .stats strong{display:block;font-size:16px}
-#tip{font-size:13px;min-height:34px}
+#tip{font-size:13px;line-height:1.2}
 .share-row{display:flex;align-items:center;gap:12px}
-#card{width:134px;height:auto;border:var(--line);border-radius:11px}
+#card{width:100px;height:auto;border:var(--line);border-radius:11px}
 .share-row button{flex:1}
 .result-actions{margin-top:auto}
 .debug{position:absolute;top:0;left:0;z-index:9;background:var(--ink);color:var(--paper);font:10px/1.25 monospace;border-radius:0 0 8px 0;margin:0;padding:4px;pointer-events:none}
 @media(max-height:610px){.screen{gap:6px}.result-head{padding:4px}.score-big{font-size:38px}.breakdown div{padding:1px 0}.controls button{height:55px}.title-logo{font-size:33px}}
+@media(max-height:610px){
+  .result{gap:4px}
+  .result .breakdown{display:grid;grid-template-columns:repeat(5,1fr);padding:2px 4px;text-align:center}
+  .result .breakdown div{display:block;padding:1px 0}
+  .result .breakdown div+div{border-top:0;border-left:1px solid var(--ink)}
+}
 @media(max-height:570px){.title .bath{width:min(90%,246px)}.title .bird{--bird-size:min(60cqw,200px)}.title-logo{padding-block:11px 13px}.title-foot{gap:7px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important}}
 /* YK-3 staging */
@@ -286,7 +299,7 @@ button,.title-logo,.result-head{
     <button class="primary" id="start" type="button">ひとっ風呂いく ›</button>
     <a class="official" href="https://sakiyayoi.github.io/" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>
   </div>
-  <small class="build">build YK-4</small>
+  <small class="build">build YK-5</small>
 </section>
 <section class="screen play" id="play" aria-label="プレイ" hidden>
   <img class="sento" src="parts/P-09_sento_background.png" alt="">
@@ -375,6 +388,7 @@ button,.title-logo,.result-head{
   </div>
 </section>
 <section class="screen result" id="result" aria-labelledby="result-heading" hidden>
+  <img class="result-still" id="result-still" alt="" width="1560" height="1960">
   <div class="result-head">
     <h2 id="result-heading">精算</h2>
     <strong id="total" class="score-big"></strong>
@@ -1032,6 +1046,7 @@ function finish(end = null) {
   }
   const rank = end === 'hot' ? '🍗 ゆで鴨END' : end === 'cold' ? '🧊 冷凍END' : rankFor(total);
   const state = end === 'hot' ? 'boiled' : end === 'cold' ? 'frozen' : stateOf(s);
+  $('result-still').src = asset(end === 'hot' ? 'END_boiled' : end === 'cold' ? 'END_frozen' : 'END_clear');
   $('total').textContent = total + ' 点';
   $('rank').textContent = rank;
   $('rank').dataset.end = end || '';
