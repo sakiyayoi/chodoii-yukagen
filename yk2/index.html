@@ -299,7 +299,7 @@ button,.title-logo,.result-head{
     <button class="primary" id="start" type="button">ひとっ風呂いく ›</button>
     <a class="official" href="https://sakiyayoi.github.io/" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>
   </div>
-  <small class="build">build YK-5</small>
+  <small class="build">build YK-6</small>
 </section>
 <section class="screen play" id="play" aria-label="プレイ" hidden>
   <img class="sento" src="parts/P-09_sento_background.png" alt="">
@@ -422,8 +422,8 @@ const $ = id => document.getElementById(id);
 const asset = name => 'parts/' + name + '.png';
 const patterns = [
   [[9, 'taste', 2], [19, 'gust', -2, '中'], [28, 'taste', -2.5]],
-  [[10, 'gust', -1.5, '弱'], [20, 'taste', -2], [29, 'taste', 1.5]],
-  [[9, 'taste', -1.5], [18, 'taste', 2.5], [27, 'gust', -2.5, '強']]
+  [[10, 'gust', -2, '中'], [20, 'taste', -2.5], [29, 'taste', 2]],
+  [[9, 'taste', 2.5], [19, 'taste', -2], [28, 'gust', -2, '中']]
 ];
 const birds = ['P-01_bird_normal','P-02_bird_happy','P-03_bird_hot_sweat',
   'P-04_bird_cold_shiver','P-05_bird_boiled','P-06_bird_frozen'];
@@ -441,7 +441,7 @@ const looks = {
 };
 const EPS = 1e-8;
 const BAND = 1.65;
-const END = 6;
+const END = 5.5;
 const LENGTH = 35;
 const COOLING = .12;
 const STORAGE = 'yk-1-best';
@@ -1177,8 +1177,8 @@ $('back').onclick = () => {
   resultToken++;
   show('title');
 };
-$('heat').onclick = () => tap('heat',.8);
-$('cool').onclick = () => tap('cool',-.8);
+$('heat').onclick = () => tap('heat',0.8);
+$('cool').onclick = () => tap('cool',-0.8);
 $('resume').onclick = resume;
 $('share').onclick = share;
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
