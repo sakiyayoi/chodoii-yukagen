@@ -171,8 +171,20 @@ button,.title-logo,.result-head{
 #queue-icons{display:block;letter-spacing:1px;font-size:11px}
 .controls,.result-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;z-index:3}
 .controls button{height:65px;font-size:21px}
-.controls small{display:block;font-size:10px;min-height:14px}
-.controls button[aria-disabled="true"]{opacity:.72;border-style:dashed}
+.controls{grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);gap:8px}
+.controls button{touch-action:none}
+.controls .bump{animation:press-bump .16s}
+@keyframes press-bump{35%{transform:translateY(4px) scale(.97)}}
+#lid{font-size:15px;background:var(--paper)}
+#lid:disabled{opacity:.45;cursor:default}
+#lid[data-cue="wait"]{border-style:dashed;opacity:.65;animation:lid-wait .65s ease-in-out infinite alternate}
+#lid[data-cue="ready"]{background:var(--water);box-shadow:0 0 0 3px var(--paper),0 0 12px 5px var(--water)}
+@keyframes lid-wait{to{opacity:.9}}
+#bath-lid{position:absolute;left:8%;width:84%;bottom:32%;height:14%;opacity:0;
+  border:var(--line);border-radius:50%;background:var(--wood);z-index:2}
+#bath-lid::before{content:"";position:absolute;left:40%;width:20%;height:44%;bottom:73%;
+  border:var(--line);border-radius:8px;background:var(--wood)}
+#bath-lid.covered{opacity:1}
 .bump{animation:bump .16s}
 @keyframes bump{45%{transform:translateY(-3px) scale(1.03)}}
 .points{position:absolute;z-index:5;pointer-events:none;background:var(--paper);padding:1px 4px;border-radius:8px;font-size:12px}
@@ -294,12 +306,12 @@ button,.title-logo,.result-head{
     <img class="bucket" src="parts/P-11_bucket_milk.png" alt="">
   </div></div>
   <div class="title-foot">
-    <p class="how">わかす・冷ますで、湯温を水色の帯へ。<br>タップは1秒後に効き始めるよ。</p>
+    <p class="how">わかす・冷ますで、湯温を水色の帯へ。<br>突風の合図が光ったらフタ。</p>
     <p class="best">自己ベスト <span id="title-best">0</span> 点</p>
     <button class="primary" id="start" type="button">ひとっ風呂いく ›</button>
     <a class="official" href="https://sakiyayoi.github.io/" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>
   </div>
-  <small class="build">build YK-7</small>
+  <small class="build">build YK-8</small>
 </section>
 <section class="screen play" id="play" aria-label="プレイ" hidden>
   <img class="sento" src="parts/P-09_sento_background.png" alt="">
@@ -324,6 +336,7 @@ button,.title-logo,.result-head{
         <span class="cheek"></span>
         <span class="sweat"></span><span class="sweat"></span>
       </div>
+      <span id="bath-lid" aria-hidden="true"></span>
       <span id="flow-arrow" aria-hidden="true"></span>
       <span class="water-glints" id="water-glints" aria-hidden="true">
         <i style="--x:3%;--y:43%;--delay:-.2s">✦</i>
@@ -343,8 +356,8 @@ button,.title-logo,.result-head{
         <span id="gust-zone" aria-hidden="true" hidden></span><span class="predict" id="predict"></span>
         <span class="needle-motion" id="needle-motion"><span class="now" id="now"></span></span>
       </div>
-      <div class="legend">━ 現在　┄ 予測</div>
-      <div class="queue">待ち <span id="pending"></span><span id="queue-icons" role="img" aria-label="予約なし"></span></div>
+      <div class="legend">━ 現在　┄ 放置予測</div>
+      <div class="queue">適用中 <span id="pending"></span><span id="queue-icons" role="img" aria-label="適用中のタップなし"></span></div>
     </div>
   </div>
   <div class="staging" id="staging" aria-hidden="true">
@@ -383,8 +396,9 @@ button,.title-logo,.result-head{
     <div class="band-haze" id="band-haze"></div><div class="end-veil"></div>
   </div>
   <div class="controls">
-    <button class="heat" id="heat" type="button">🔥 わかす<small></small></button>
-    <button class="cool" id="cool" type="button">🧊 冷ます<small></small></button>
+    <button class="heat" id="heat" type="button">🔥 わかす</button>
+    <button id="lid" type="button" disabled>フタ</button>
+    <button class="cool" id="cool" type="button">🧊 冷ます</button>
   </div>
 </section>
 <section class="screen result" id="result" aria-labelledby="result-heading" hidden>
@@ -420,10 +434,11 @@ button,.title-logo,.result-head{
 'use strict';
 const $ = id => document.getElementById(id);
 const asset = name => 'parts/' + name + '.png';
+const TAP_DURATION = .25;
 const patterns = [
-  [[10, 'taste', 2], [17, 'gust', -2, '中'], [23, 'taste', -2.5], [30, 'gust', -1.5, '弱']],
-  [[10, 'gust', -2, '中'], [17, 'taste', -2.5], [23, 'taste', 2], [30, 'gust', -1.5, '弱']],
-  [[10, 'taste', 2.5], [17, 'taste', -2], [23, 'gust', -2, '中'], [30, 'gust', -1.5, '弱']]
+  [[10, 'taste', 1.5], [17, 'gust', -3.5, '強'], [23, 'taste', -1.5], [30, 'gust', -1.5, '弱']],
+  [[10, 'gust', -3.5, '強'], [17, 'taste', -1.5], [23, 'taste', 1.5], [30, 'gust', -1.5, '弱']],
+  [[10, 'taste', -1.5], [17, 'taste', 1.5], [23, 'gust', -3.5, '強'], [30, 'gust', -1.5, '弱']]
 ];
 const birds = ['P-01_bird_normal','P-02_bird_happy','P-03_bird_hot_sweat',
   'P-04_bird_cold_shiver','P-05_bird_boiled','P-06_bird_frozen'];
@@ -705,10 +720,13 @@ function shatterCombo(s) {
 function meterY(value, taste) {
   return clip(50 - (value - taste) / 14 * 100, 1, 99);
 }
+function gustAmount(s, event) {
+  return event[2] * (s.lid === 'success' ? .5 : 1);
+}
 function renderGustWarning(s, event) {
   const zone = $('gust-zone');
   zone.style.top = meterY(s.temp, s.taste) + '%';
-  zone.style.height = (-event[2] / 14 * 100) + '%';
+  zone.style.height = (-gustAmount(s, event) / 14 * 100) + '%';
   playBath.classList.toggle('gust-near', event[0] - s.time <= .42);
 }
 function gustImpact(s, amount) {
@@ -753,16 +771,16 @@ function clearWarning() {
   $('gust-zone').hidden = true;
   $('wind-lines').hidden = true;
   playBath.classList.remove('gust-warning', 'gust-near');
+  $('bath-lid').classList.remove('covered');
+  $('lid').disabled = true;
+  $('lid').dataset.cue = '';
 }
-function queueOrb(id, tap) {
+function queueOrb(tap) {
   const orb = document.createElement('i');
-  orb.className = 'orb ' + (tap.amount > 0 ? 'hot' : 'cold');
+  orb.className = 'orb active ' + (tap.amount > 0 ? 'hot' : 'cold');
   orb.setAttribute('aria-hidden', 'true');
   $('queue-icons').append(orb);
   queueOrbs.set(tap, orb);
-  const [x, y] = point($(id));
-  const [tx, ty] = point(orb);
-  stageAnimate(orb, arc(x - tx, y - ty, 30).reverse(), 260);
 }
 function renderQueue(s) {
   for (const [tap, orb] of queueOrbs) {
@@ -773,18 +791,17 @@ function renderQueue(s) {
     }
   }
 }
-function tapImpact(s) {
-  let amount = 0;
-  let arrived = false;
-  for (const tap of s.queue) {
-    const orb = queueOrbs.get(tap);
-    if (!orb || orb.classList.contains('active') || tap.start > s.time + EPS) continue;
-    orb.classList.add('active');
-    arrived = true;
-    amount += tap.amount;
+function tapImpact(amount) {
+  const color = amount > 0 ? 'var(--hot)' : 'var(--cold)';
+  bubbles(2, true);
+  if (!motionPreference.matches) {
+    stageAnimate(playBath.querySelector('.bird'), [
+      {transform:'none'}, {transform:'translateY(-7px)',offset:.42}, {transform:'none'}
+    ], 180);
+    stageAnimate(playBath.querySelector('.water'), [
+      {translate:'0 0'}, {translate:'0 -3px',offset:.3}, {translate:'0 2px',offset:.65}, {translate:'0 0'}
+    ], 180);
   }
-  if (!arrived) return;
-  const color = amount > EPS ? 'var(--hot)' : amount < -EPS ? 'var(--cold)' : 'var(--water)';
   stageAnimate($('input-ripple'), [
     {opacity:1,transform:'scale(.35)',borderColor:color},
     {opacity:0,transform:'scale(1.3)',borderColor:color}
@@ -841,7 +858,8 @@ function begin() {
   sparkles.classList.remove('play');
   bandHaze.classList.remove('flash');
   run = {
-    time:0, hold:1, temp:41, taste:41, queue:[], nextScore:.5,
+    time:0, hold:1, temp:41, taste:41, queue:[], taps:0, lid:null,
+    lastTap:{heat:-Infinity,cool:-Infinity}, recentTaps:[], nextScore:.5,
     events:patterns[Math.floor(Math.random() * patterns.length)], eventIndex:0, warned:false,
     streak:0, inside:0, maxCombo:0, points:[0,0,0,0,0], end:null,
     lookAt:0, bandEffectAt:-Infinity, nextSound:0, wasInside:true
@@ -882,7 +900,7 @@ function setBand(s, inside) {
 function applySpan(s, stop, slope, acceleration) {
   const d = delta(s);
   let duration = stop - s.time;
-  // Net slope keeps its sign within a span: active taps contribute multiples of 1.6°C/s.
+  // Net slope keeps its sign within a span: active taps contribute multiples of 1.2°C/s.
   // Solve the linear or quadratic crossing using the root nearest the start.
   for (const offset of [-END,-BAND,BAND,END]) {
     const distance = offset - d;
@@ -902,7 +920,7 @@ function applySpan(s, stop, slope, acceleration) {
     s.inside += duration;
     s.maxCombo = Math.max(s.maxCombo, combo(s));
   }
-  s.time += duration;
+  s.time = duration === stop - s.time ? stop : s.time + duration;
   s.temp += change(duration);
 }
 function reachedEnd(s) {
@@ -910,11 +928,11 @@ function reachedEnd(s) {
   finish(delta(s) > 0 ? 'hot' : 'cold');
   return true;
 }
-function advance(s, seconds) {
+function advance(s, seconds, onGustBoundary) {
   const frozen = Math.min(s.hold, seconds);
   s.hold -= frozen;
   const target = Math.min(LENGTH, s.time + seconds - frozen);
-  while (s.time + EPS < target) {
+  while (s.time < target) {
     const event = s.events[s.eventIndex];
     const eventTime = event ? event[0] - (s.warned ? 0 : 3) : Infinity;
     let stop = Math.min(target, s.nextScore, eventTime);
@@ -923,34 +941,34 @@ function advance(s, seconds) {
     const acceleration = rampElapsed < 0 ? 0 : -COOLING_ACCELERATION;
     let slope = -COOLING - COOLING_ACCELERATION * Math.max(0, rampElapsed);
     for (const tap of s.queue) {
-      if (s.time + EPS < tap.start) stop = Math.min(stop, tap.start);
-      else {
-        stop = Math.min(stop, tap.end);
-        slope += tap.amount / .5;
-      }
+      stop = Math.min(stop, tap.end);
+      slope += tap.amount / TAP_DURATION;
     }
     applySpan(s, stop, slope, acceleration);
     if (reachedEnd(s)) return;
-    tapImpact(s);
-    while (s.queue.length && s.queue[0].end <= s.time + EPS) s.queue.shift();
-    if (event && s.time + EPS >= eventTime) {
+    while (s.queue.length && s.queue[0].end <= s.time) s.queue.shift();
+    if (event && s.time >= eventTime) {
       if (!s.warned) {
         s.warned = true;
         announce(s,event);
       } else {
         const [,type,amount] = event;
-        if (type === 'taste') s.taste += amount;
-        else s.temp += amount;
+        // A lid press exactly at impact is judged before applying the gust.
+        if (type === 'gust' && target === eventTime) onGustBoundary?.();
+        const applied = type === 'gust' ? gustAmount(s, event) : amount;
+        if (type === 'taste') s.taste += applied;
+        else s.temp += applied;
+        s.lid = null;
         s.eventIndex++;
         s.warned = false;
         clearWarning();
-        if (type === 'gust') gustImpact(s, amount);
+        if (type === 'gust') gustImpact(s, applied);
         $('notice').textContent = '';
         if (reachedEnd(s)) return;
         setBand(s, inBand(s));
       }
     }
-    if (s.time + EPS >= s.nextScore) {
+    if (s.time >= s.nextScore) {
       if (inBand(s)) {
         const multi = multiplier(combo(s));
         s.points[multi-1] += 5 * multi;
@@ -962,11 +980,11 @@ function advance(s, seconds) {
   if (s.time + EPS >= LENGTH) finish();
   else if (s.hold <= EPS) updateLook(s);
 }
-function sync(stamp) {
+function sync(stamp, onGustBoundary) {
   if (run.end) return;
   const elapsed = Math.max(0, stamp - last);
   last = Math.max(last, stamp);
-  advance(run, elapsed / 1000);
+  advance(run, elapsed / 1000, onGustBoundary);
 }
 function loop(stamp) {
   if (screen !== 'play' || paused || run.end) return;
@@ -979,24 +997,61 @@ function loop(stamp) {
 }
 function tap(id, amount) {
   if (paused || screen !== 'play' || run.end) return;
-  sync(performance.now());
-  if (screen !== 'play' || run.end || run.queue.length >= 5) return;
-  const start = run.time + Math.max(1 - run.hold, 0);
-  run.queue.push({start,end:start+.5,amount});
-  queueOrb(id, run.queue[run.queue.length - 1]);
-  animate($(id),'bump');
+  const stamp = performance.now();
+  sync(stamp);
+  if (screen !== 'play' || run.end || stamp - run.lastTap[id] < 80) return;
+  run.recentTaps = run.recentTaps.filter(at => stamp - at < 1000);
+  if (run.recentTaps.length >= 10) return;
+  run.lastTap[id] = stamp;
+  run.recentTaps.push(stamp);
+  run.taps++;
+  run.hold = 0;
+  const start = run.time;
+  const input = {start,end:start + TAP_DURATION,amount};
+  run.queue.push(input);
+  queueOrb(input);
+  tapImpact(amount);
+  animate($(id), 'bump');
+  const frequency = 420 * 2 ** (Math.min(run.recentTaps.length - 1, 7) / 12);
+  sound([[frequency,0,.075,.024,'triangle']]);
+  render(run);
+}
+function lidWindow(s, event) {
+  return s.time >= event[0] - 1.1 && s.time <= event[0];
+}
+function judgeLid() {
+  const event = run.events[run.eventIndex];
+  if (run.end || !run.warned || event?.[1] !== 'gust' || run.lid !== null) return;
+  const success = lidWindow(run, event);
+  run.lid = success ? 'success' : 'failed';
+  const lid = $('bath-lid');
+  lid.classList.toggle('covered', success);
+  stageAnimate(lid, success ? [
+    {opacity:0,transform:'translateY(-45px) rotate(-12deg)'},
+    {opacity:1,transform:'none'}
+  ] : [
+    {opacity:1,transform:'translateY(-8px)'},
+    {opacity:0,transform:'translate(48px,-85px) rotate(38deg)'}
+  ], success ? 180 : 320);
+  renderGustWarning(run, event);
+}
+function pressLid() {
+  if (paused || screen !== 'play' || run.end) return;
+  sync(performance.now(), judgeLid);
+  if (screen !== 'play' || run.end) return;
+  judgeLid();
   render(run);
 }
 function prediction(s) {
-  let value = s.temp - coolingBetween(s.time, s.time + Math.max(0, 3 - s.hold));
-  const progress = (tap, time) => clip((time - tap.start) / .5, 0, 1);
+  let value = s.temp - coolingBetween(s.time, s.time + 3);
   for (const tap of s.queue) {
-    value += tap.amount * (progress(tap,s.time + 3 - s.hold) - progress(tap,s.time));
+    const progress = clip((s.time - tap.start) / TAP_DURATION, 0, 1);
+    value += tap.amount * (1 - progress);
   }
   return value;
 }
 function render(s) {
-  const count = s.queue.length, full = count === 5;
+  const count = s.queue.length;
   $('time').textContent = (LENGTH - s.time).toFixed(1) + '秒';
   $('temp').textContent = deg(s.temp);
   $('score').textContent = sum(s);
@@ -1008,23 +1063,24 @@ function render(s) {
   $('now').style.top = y(s.temp);
   $('predict').style.top = y(future);
   const event = s.events[s.eventIndex];
-  if (s.warned && event?.[1] === 'gust') renderGustWarning(s, event);
+  const gustWarning = !s.end && s.warned && event?.[1] === 'gust';
+  if (gustWarning) renderGustWarning(s, event);
+  const lid = $('lid');
+  lid.disabled = !gustWarning || s.lid !== null;
+  lid.dataset.cue = lid.disabled ? '' : lidWindow(s, event) ? 'ready' : 'wait';
   $('scale').setAttribute('aria-label', '好みの帯 ' + deg(s.taste - BAND) + '〜' +
-    deg(s.taste + BAND) + '、現在 ' + deg(s.temp) + '、3秒先の予測 ' + deg(future));
-  $('pending').textContent = count + '/5';
+    deg(s.taste + BAND) + '、現在 ' + deg(s.temp) + '、放置した場合の3秒先 ' + deg(future));
+  $('pending').textContent = count;
   renderStaging(s, future);
-  $('queue-icons').setAttribute('aria-label', s.queue.map(t => t.amount > 0 ? 'わかす' : '冷ます').join('、') || '予約なし');
-  for (const id of ['heat','cool']) {
-    $(id).setAttribute('aria-disabled', String(full));
-    $(id).querySelector('small').textContent = full ? '予約がいっぱい' : '';
-  }
+  const inputs = s.queue.map(t => t.amount > 0 ? 'わかす' : '冷ます').join('、');
+  $('queue-icons').setAttribute('aria-label', count ? '適用中 ' + count + '件、' + inputs : '適用中のタップなし');
   renderDebug(s);
 }
 function renderDebug(s) {
   if (!debug) return;
   $('debug').textContent = '湯温 ' + s.temp.toFixed(3) + '℃ / 帯 ' +
     (s.taste-BAND).toFixed(2) + '〜' + (s.taste+BAND).toFixed(2) + '℃\n' +
-    'コンボ ' + s.streak.toFixed(3) + '秒 / ' + combo(s) + '　待ち ' + s.queue.length + '\n' +
+    'コンボ ' + s.streak.toFixed(3) + '秒 / ' + combo(s) + '　適用中 ' + s.queue.length + '\n' +
     s.points.map((value,i) => '×' + (i+1) + ' ' + value).join(' / ') +
     '　計 ' + sum(s) + '\nFPS ' + fps.toFixed(0);
 }
@@ -1195,8 +1251,16 @@ $('back').onclick = () => {
   resultToken++;
   show('title');
 };
-$('heat').onclick = () => tap('heat',0.8);
-$('cool').onclick = () => tap('cool',-0.8);
+for (const [id, press] of [
+  ['heat', () => tap('heat', .30)], ['cool', () => tap('cool', -.30)], ['lid', pressLid]
+]) {
+  const button = $(id);
+  button.onpointerdown = event => { if (!button.disabled && event.button === 0) press(); };
+  button.onclick = event => { if (!event || event.detail === 0) press(); };
+  button.onkeydown = event => {
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+  };
+}
 $('resume').onclick = resume;
 $('share').onclick = share;
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
