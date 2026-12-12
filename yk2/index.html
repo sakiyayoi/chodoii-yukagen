@@ -232,7 +232,9 @@ button,.title-logo,.result-head{
 .impact{position:absolute;inset:0;opacity:0}
 #level-flash{background:var(--paper)}
 #final-edge{border:5px solid var(--hot);border-radius:12px;box-shadow:inset 0 0 18px var(--hot)}
-.staging :is(.bubble,.orb,.shard){position:absolute;translate:-50% -50%}
+.staging :is(.bubble,.orb,.shard,.combo-pop,.note){position:absolute;translate:-50% -50%}
+.combo-pop{font-size:12px;font-weight:bold;color:var(--ink);background:var(--paper);padding:1px 4px;border-radius:8px}
+.note{width:24px;height:24px;object-fit:contain}
 .staging .points{translate:-50% -50%;border:2px solid var(--ink);white-space:nowrap;box-shadow:2px 2px var(--ink)}
 .bubble{width:32px;height:32px;object-fit:contain}
 .orb{display:inline-block;width:10px;height:10px;flex:none;border:1px solid var(--ink);border-radius:50%;background:var(--orb)}
@@ -311,7 +313,7 @@ button,.title-logo,.result-head{
     <button class="primary" id="start" type="button">ひとっ風呂いく ›</button>
     <a class="official" href="https://sakiyayoi.github.io/" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>
   </div>
-  <small class="build">build YK-8</small>
+  <small class="build">build YK-9</small>
 </section>
 <section class="screen play" id="play" aria-label="プレイ" hidden>
   <img class="sento" src="parts/P-09_sento_background.png" alt="">
@@ -458,7 +460,7 @@ const EPS = 1e-8;
 const BAND = 1.45;
 const END = 5.5;
 const LENGTH = 35;
-const COOLING = .12;
+const COOLING = .20;
 const COOLING_RAMP_START = 20;
 const COOLING_FINAL_MULTIPLIER = 2;
 const COOLING_ACCELERATION = COOLING * (COOLING_FINAL_MULTIPLIER - 1) / (LENGTH - COOLING_RAMP_START);
@@ -622,7 +624,7 @@ const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const stageAnimations = new Map();
 const queueOrbs = new Map();
 const glints = [...$('water-glints').children];
-let nextBubble, nextBeat, lastDirection, lastTier, bubbleSide;
+let nextBubble, nextBeat, nextNote, lastCombo, lastDirection, lastTier, bubbleSide;
 
 function stageAnimate(el, frames, duration, remove = false) {
   stageAnimations.get(el)?.cancel();
@@ -668,10 +670,11 @@ function scorePop(points, multi) {
   const [tx, ty] = point($('score'));
   const pop = document.createElement('span');
   pop.textContent = '×' + multi + ' ' + points;
-  pop.style.fontSize = 14 + multi * 2 + 'px';
+  pop.style.fontSize = 16 + multi * 3 + 'px';
   pop.style.background = multi > 1 ? 'var(--bird)' : 'var(--paper)';
   stageItem(pop, 'points', 4, x, y);
-  stageAnimate(pop, arc(tx - x, ty - y, 45, true), 700 - multi * 65, true);
+  stageAnimate(pop, arc(tx - x, ty - y, 45 + multi * 8, true), 700 - multi * 65, true);
+  if (multi >= 3) bubbles(1, true);
 }
 function bubbles(count, burst) {
   if (motionPreference.matches && !burst) return;
@@ -690,15 +693,21 @@ function bubbles(count, burst) {
   }
 }
 function levelUp(level) {
-  stageAnimate($('level-flash'), [{opacity:.14 + level * .095},{opacity:0}], 370);
+  stageAnimate($('level-flash'), [{opacity:.2 + level * .1},{opacity:0}], 370);
   stageAnimate($('multi'), [
     {transform:'scale(1)'},
-    {transform:`scale(${1.25 + level * .14})`,background:'var(--bird)',offset:.28},
+    {transform:`scale(${1.35 + level * .15})`,background:'var(--bird)',offset:.28},
     {transform:'scale(1)'}
   ], 530);
-  bubbles(level * 3, true);
+  bubbles(level * 4, true);
+  if (!motionPreference.matches) {
+    stageAnimate(playBath.querySelector('.bird'), [
+      {transform:'none'}, {transform:'translateY(-12px)',offset:.42}, {transform:'none'}
+    ], 300);
+  }
   const root = [0, 0, 523, 659, 784, 988][level];
-  sound([[root,0,.11],[root * 1.25,.075,.14],[root * 1.5,.15,.19]]);
+  sound([[root,0,.11],[root * 1.25,.07,.14],[root * 1.5,.14,.19],
+    [root * 1.875,.21,.19],[root * 2,.28,.19]]);
 }
 function shatterCombo(s) {
   if (s.streak <= EPS) return;
@@ -812,6 +821,18 @@ function tapImpact(amount) {
   ], 420);
 }
 function renderStaging(s, future) {
+  const value = inBand(s) ? combo(s) : 0;
+  if (value > lastCombo) {
+    const [x, y] = point($('combo'), 1, 0);
+    const pop = document.createElement('span');
+    pop.textContent = value;
+    stageItem(pop, 'combo-pop', 3, x + 8, y);
+    stageAnimate(pop, [
+      {opacity:1,transform:'none'},
+      {opacity:0,transform:motionPreference.matches ? 'none' : 'translateY(-18px)'}
+    ], 380, true);
+  }
+  lastCombo = value;
   const difference = future - s.temp;
   const direction = difference > EPS ? 'up' : difference < -EPS ? 'down' : 'still';
   if (direction !== lastDirection) {
@@ -819,14 +840,25 @@ function renderStaging(s, future) {
     $('flow').dataset.direction = $('flow-arrow').dataset.direction = direction;
     $('flow-arrow').textContent = {up:'↑',down:'↓',still:'→'}[direction];
   }
-  const tier = !s.hold && s.wasInside && !s.end ? Math.min(5, 1 + Math.floor(s.streak / 2)) : 0;
+  const tier = !s.hold && s.wasInside && !s.end ? Math.min(5, 1 + Math.floor(s.streak / 1.5)) : 0;
   if (tier !== lastTier) {
     lastTier = tier;
     glints.forEach((glint, i) => { glint.hidden = i >= tier; });
   }
   if (tier && s.time + EPS >= nextBubble) {
     bubbles(tier, false);
-    nextBubble = s.time + 1.12 - tier * .13;
+    nextBubble = s.time + 1.05 - tier * .14;
+  }
+  if (!s.hold && !s.end && stateOf(s) === 'happy' && s.time + EPS >= nextNote) {
+    nextNote = s.time + 1.5;
+    const [x, y] = point(playBath.querySelector('.bird'), .76, .32);
+    const note = load('P-10_fx_music_note').cloneNode();
+    note.alt = '';
+    stageItem(note, 'note', 3, x, y);
+    stageAnimate(note, [
+      {opacity:1,transform:'none'},
+      {opacity:0,transform:motionPreference.matches ? 'none' : 'translate(22px,-36px)'}
+    ], 900, true);
   }
   const remaining = LENGTH - s.time;
   if (!s.end && remaining <= 5 && s.time >= nextBeat) {
@@ -840,12 +872,25 @@ function renderStaging(s, future) {
 function resetStaging() {
   for (const animation of stageAnimations.values()) animation.cancel();
   stageAnimations.clear();
-  for (const node of staging.querySelectorAll('.points,.bubble,.shard')) node.remove();
+  for (const node of staging.querySelectorAll('.points,.bubble,.shard,.combo-pop,.note')) node.remove();
   $('queue-icons').replaceChildren();
   queueOrbs.clear();
   clearWarning();
-  nextBubble = nextBeat = 0;
+  nextBubble = nextBeat = nextNote = lastCombo = 0;
   bubbleSide = 1;
+}
+const FLUCT_SPAN = .5;
+const fluctIndex = time => Math.floor(time / FLUCT_SPAN);
+function fluctProfile(seed) {
+  const slopes = [0];
+  for (let i = 1; i < Math.ceil((LENGTH + 4) / FLUCT_SPAN); i++) {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let bits = Math.imul(seed ^ (seed >>> 15), seed | 1);
+    bits ^= bits + Math.imul(bits ^ (bits >>> 7), bits | 61);
+    const random = ((bits ^ (bits >>> 14)) >>> 0) / 2 ** 32;
+    slopes.push(clip(slopes[i - 1] * .72 + (random * 2 - 1) * .05, -.08, .08));
+  }
+  return slopes;
 }
 function begin() {
   unlockAudio();
@@ -861,6 +906,7 @@ function begin() {
     time:0, hold:1, temp:41, taste:41, queue:[], taps:0, lid:null,
     lastTap:{heat:-Infinity,cool:-Infinity}, recentTaps:[], nextScore:.5,
     events:patterns[Math.floor(Math.random() * patterns.length)], eventIndex:0, warned:false,
+    fluctSegs:fluctProfile(Math.floor(Math.random() * 2 ** 32)),
     streak:0, inside:0, maxCombo:0, points:[0,0,0,0,0], end:null,
     lookAt:0, bandEffectAt:-Infinity, nextSound:0, wasInside:true
   };
@@ -935,11 +981,12 @@ function advance(s, seconds, onGustBoundary) {
   while (s.time < target) {
     const event = s.events[s.eventIndex];
     const eventTime = event ? event[0] - (s.warned ? 0 : 3) : Infinity;
-    let stop = Math.min(target, s.nextScore, eventTime);
+    const segment = fluctIndex(s.time);
+    let stop = Math.min(target, s.nextScore, eventTime, (segment + 1) * FLUCT_SPAN);
     const rampElapsed = s.time - COOLING_RAMP_START;
     if (rampElapsed < 0) stop = Math.min(stop, COOLING_RAMP_START);
     const acceleration = rampElapsed < 0 ? 0 : -COOLING_ACCELERATION;
-    let slope = -COOLING - COOLING_ACCELERATION * Math.max(0, rampElapsed);
+    let slope = s.fluctSegs[segment] - COOLING - COOLING_ACCELERATION * Math.max(0, rampElapsed);
     for (const tap of s.queue) {
       stop = Math.min(stop, tap.end);
       slope += tap.amount / TAP_DURATION;
@@ -1012,8 +1059,8 @@ function tap(id, amount) {
   queueOrb(input);
   tapImpact(amount);
   animate($(id), 'bump');
-  const frequency = 420 * 2 ** (Math.min(run.recentTaps.length - 1, 7) / 12);
-  sound([[frequency,0,.075,.024,'triangle']]);
+  const frequency = 420 * 2 ** (Math.min(run.recentTaps.length - 1, 6) * 2 / 12);
+  sound([[frequency,0,.09,.03,'triangle']]);
   render(run);
 }
 function lidWindow(s, event) {
@@ -1043,7 +1090,12 @@ function pressLid() {
   render(run);
 }
 function prediction(s) {
-  let value = s.temp - coolingBetween(s.time, s.time + 3);
+  const end = s.time + 3;
+  let value = s.temp - coolingBetween(s.time, end);
+  for (let i = fluctIndex(s.time); i * FLUCT_SPAN < end; i++) {
+    const overlap = Math.min(end, (i + 1) * FLUCT_SPAN) - Math.max(s.time, i * FLUCT_SPAN);
+    value += overlap * s.fluctSegs[i];
+  }
   for (const tap of s.queue) {
     const progress = clip((s.time - tap.start) / TAP_DURATION, 0, 1);
     value += tap.amount * (1 - progress);
@@ -1267,7 +1319,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 window.addEventListener('pagehide', pause);
 window.__YK__ = {
   get state() {
-    return run ? {...structuredClone(run), score:sum(run), combo:combo(run), predicted:prediction(run), paused, screen} : {screen};
+    return run ? {...structuredClone(run), score:sum(run), combo:combo(run), predicted:prediction(run),
+      fluct:run.fluctSegs[fluctIndex(run.time)], paused, screen} : {screen};
   }
 };
 refreshSound();
